@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="so">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Heesahayga</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#0e7c78">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+:root{--sand:#efe6d2;--paper:#f8f2e4;--ink:#1c2b30;--mute:#6b7774;--teal:#0e7c78;--line:#d8cdb3;--bad:#b3402a}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{background:var(--sand);color:var(--ink);font:16px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom);display:flex;flex-direction:column}
+header{padding:18px 18px 8px;display:flex;align-items:baseline;justify-content:space-between;gap:12px}
+h1{font:700 26px Georgia,"Times New Roman",serif;letter-spacing:-.01em}
+.count{color:var(--mute);font-size:14px}
+.player{margin:8px 14px;background:var(--ink);color:var(--paper);border-radius:18px;padding:18px}
+#title{font:700 20px Georgia,serif;min-height:28px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sub{color:#9fb3b1;font-size:13px;margin-top:2px}
+input[type=range]{width:100%;accent-color:var(--teal);height:28px;background:none}
+.times{display:flex;justify-content:space-between;font-size:13px;color:#9fb3b1;margin-top:-4px}
+.row{display:flex;align-items:center;justify-content:space-between;margin-top:8px}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+button:focus-visible,input:focus-visible,label:focus-within{outline:3px solid #6fd3cd;outline-offset:2px}
+.icon{width:48px;height:48px;border-radius:50%;font-size:20px;display:grid;place-items:center;color:var(--paper)}
+.icon.on{color:#6fd3cd}
+.play{width:68px;height:68px;font-size:28px;background:var(--teal)}
+.vol{display:flex;align-items:center;gap:8px;margin-top:10px;font-size:14px;color:#9fb3b1}
+.tools{display:flex;gap:10px;padding:10px 14px 4px}
+.add{background:var(--teal);color:#fff;padding:12px 18px;border-radius:12px;font-weight:700;cursor:pointer;white-space:nowrap}
+#q{flex:1;min-width:0;border:1.5px solid var(--line);background:var(--paper);border-radius:12px;padding:0 14px;font:inherit;color:var(--ink)}
+#file{position:absolute;opacity:0;width:1px;height:1px}
+#list{flex:1;overflow-y:auto;padding:6px 14px 18px;list-style:none}
+li{display:flex;align-items:center;gap:6px;background:var(--paper);border:1.5px solid var(--line);border-radius:12px;margin-top:8px;padding:4px 4px 4px 14px}
+li.active{border-color:var(--teal);box-shadow:inset 4px 0 0 var(--teal)}
+.name{flex:1;min-width:0;padding:12px 0;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+li.active .name{font-weight:700}
+li input{flex:1;min-width:0;font:inherit;padding:10px;border:1.5px solid var(--teal);border-radius:8px;background:#fff}
+.sm{min-width:44px;height:44px;border-radius:10px;font-size:16px;color:var(--mute)}
+.sm.del{color:var(--bad);font-size:14px;font-weight:700}
+.empty{text-align:center;color:var(--mute);padding:36px 20px}
+#msg{text-align:center;font-size:13px;color:var(--teal);min-height:18px}
+[hidden]{display:none!important}
+.hb{display:flex;align-items:center;gap:2px}
+#lock{position:fixed;inset:0;z-index:10;background:var(--sand);display:flex;align-items:center;justify-content:center;padding:20px;overflow-y:auto}
+#lock .box{width:100%;max-width:380px;background:var(--paper);border:1.5px solid var(--line);border-radius:18px;padding:24px}
+#lock h2{font:700 24px Georgia,serif;margin-bottom:4px}
+#lock p{color:var(--mute);font-size:14px;margin-bottom:14px}
+#lock label{display:block;font-size:14px;color:var(--mute);margin-top:12px}
+#lock input{display:block;width:100%;margin-top:4px;height:48px;border:1.5px solid var(--line);border-radius:10px;padding:0 12px;font:inherit;background:var(--sand);color:var(--ink)}
+#lock .add{width:100%;margin-top:18px;border-radius:12px;min-height:48px}
+#lock .ghost{width:100%;margin-top:8px;min-height:44px;color:var(--mute)}
+#le{color:var(--bad);font-size:14px;min-height:20px;margin-top:10px}
+@media(prefers-color-scheme:dark){
+ :root{--sand:#14201f;--paper:#1c2b2a;--ink:#e9e2cf;--mute:#93a39f;--line:#2c403e;--bad:#ef8d77}
+ .player{background:#0c1514;color:#e9e2cf} li input{background:#0c1514;color:var(--ink)}
+}
+</style>
+</head>
+<body>
+<header><h1>Heesahayga</h1><div class="hb"><span class="count" id="count"></span><button class="sm" id="chg" aria-label="Beddel magaca iyo password-ka">⚙</button><button class="sm" id="lck" aria-label="Quful app-ka">🔒</button></div></header>
+
+<section class="player" aria-label="Ciyaaryaha">
+  <div id="title">Dooro hees</div>
+  <div class="sub" id="sub">Ku dar heeso, waxay ku xirnaan doonaan taleefankaaga</div>
+  <input type="range" id="seek" min="0" max="1000" value="0" aria-label="Goobta heesta">
+  <div class="times"><span id="cur">0:00</span><span id="dur">0:00</span></div>
+  <div class="row">
+    <button class="icon" id="shuf" aria-label="Isku walaaq" title="Isku walaaq">🔀</button>
+    <button class="icon" id="prev" aria-label="Hore">⏮</button>
+    <button class="icon play" id="play" aria-label="Ciyaar">▶</button>
+    <button class="icon" id="next" aria-label="Xiga">⏭</button>
+    <button class="icon" id="rep" aria-label="Soo celi" title="Soo celi">🔁</button>
+  </div>
+  <div class="vol"><span>🔊</span><input type="range" id="vol" min="0" max="100" value="80" aria-label="Codka"></div>
+</section>
+
+<div class="tools">
+  <label class="add" for="file">+ Ku dar heeso</label>
+  <input type="file" id="file" accept="audio/*,.mp3,.m4a,.wav,.ogg,.aac,.flac" multiple>
+  <input id="q" type="search" placeholder="Raadi hees" aria-label="Raadi hees">
+</div>
+<div id="msg" role="status"></div>
+<ul id="list"></ul>
+<audio id="audio" preload="metadata"></audio>
+<div id="lock" role="dialog" aria-modal="true" aria-labelledby="lt"><div class="box">
+  <h2 id="lt"></h2><p id="ld"></p>
+  <label id="lcw" hidden>Password-ka hadda<input id="lc" type="password" autocomplete="current-password"></label>
+  <label>Magaca isticmaalaha<input id="lu" autocomplete="username" autocapitalize="none"></label>
+  <label><span id="lpl">Password</span><input id="lp" type="password" autocomplete="current-password"></label>
+  <label id="lp2w" hidden>Ku celi password-ka<input id="lp2" type="password" autocomplete="new-password"></label>
+  <button class="add" id="lgo"></button>
+  <button class="ghost" id="lcancel" hidden>Jooji</button>
+  <div id="le" role="alert"></div>
+</div></div>
+
+<script>
+const $=id=>document.getElementById(id), audio=$('audio');
+let songs=[], cur=-1, url=null, shuffle=false, repeat=0, editId=null, delId=null, filter='';
+let db=null, memOnly=false;
+
+/* ---------- Kaydka (IndexedDB) ---------- */
+function openDB(){return new Promise((res,rej)=>{
+  try{const r=indexedDB.open('heesahayga',1);
+    r.onupgradeneeded=()=>r.result.createObjectStore('songs',{keyPath:'id',autoIncrement:true});
+    r.onsuccess=()=>res(r.result); r.onerror=()=>rej(r.error);
+  }catch(e){rej(e)}})}
+const tx=(m)=>db.transaction('songs',m).objectStore('songs');
+const req=r=>new Promise((res,rej)=>{r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)});
+async function load(){
+  try{db=await openDB(); songs=await req(tx('readonly').getAll());}
+  catch(e){memOnly=true; say('Kaydka lama heli karo: heesuhu ma hari doonaan.');}
+  render();
+}
+async function save(s){ if(memOnly) {s.id=s.id||Date.now()+Math.random(); return;}
+  const id=await req(tx('readwrite').put(s)); s.id=id; }
+async function remove(id){ if(!memOnly) await req(tx('readwrite').delete(id)); }
+
+/* ---------- Ku dar / tirtir / magac bedel ---------- */
+$('file').addEventListener('change',async e=>{
+  const files=[...e.target.files]; let n=0;
+  for(const f of files){
+    const ok=f.type.startsWith('audio/')||/\.(mp3|m4a|wav|ogg|aac|flac)$/i.test(f.name);
+    if(!ok) continue;
+    const s={name:f.name.replace(/\.[^.]+$/,''),blob:f,added:Date.now()};
+    try{await save(s); songs.push(s); n++;}catch(err){say('Kaydinta way fashilantay: '+f.name);}
+  }
+  e.target.value=''; render();
+  if(n) say(n+' hees ayaa lagu daray');
+  if(cur<0&&songs.length) setSong(0,false);
+});
+async function rename(s,name){ name=name.trim(); if(name){s.name=name; await save(s);} editId=null; render(); if(songs[cur]===s) showTitle(); }
+async function del(s){
+  const i=songs.indexOf(s), wasCur=i===cur;
+  await remove(s.id); songs.splice(i,1); delId=null;
+  if(wasCur){ audio.pause(); audio.removeAttribute('src'); cur=-1; free(); showTitle(); setPlay(false);
+    if(songs.length) setSong(Math.min(i,songs.length-1),false); }
+  else if(i<cur) cur--;
+  render();
+}
+
+/* ---------- Ciyaar ---------- */
+function free(){ if(url){URL.revokeObjectURL(url);url=null;} }
+function setSong(i,autoplay=true){
+  if(i<0||i>=songs.length) return;
+  free(); cur=i; url=URL.createObjectURL(songs[i].blob); audio.src=url;
+  showTitle(); render(); meta();
+  if(autoplay) audio.play().catch(()=>say('Ma ciyaari karo heestan.'));
+}
+function showTitle(){ const s=songs[cur]; $('title').textContent=s?s.name:'Dooro hees';
+  $('sub').textContent=s?`Hees ${cur+1} / ${songs.length}`:'Ku dar heeso, waxay ku xirnaan doonaan taleefankaaga'; }
+function setPlay(p){ $('play').textContent=p?'⏸':'▶'; $('play').setAttribute('aria-label',p?'Jooji':'Ciyaar'); }
+function next(){ if(!songs.length) return;
+  if(shuffle&&songs.length>1){let j;do{j=Math.floor(Math.random()*songs.length)}while(j===cur);setSong(j);}
+  else setSong((cur+1)%songs.length); }
+function prev(){ if(!songs.length) return; if(audio.currentTime>3){audio.currentTime=0;return;}
+  setSong((cur-1+songs.length)%songs.length); }
+function toggle(){ if(cur<0){ if(songs.length) setSong(0); return; } audio.paused?audio.play():audio.pause(); }
+
+$('play').onclick=toggle; $('next').onclick=next; $('prev').onclick=prev;
+$('shuf').onclick=()=>{shuffle=!shuffle;$('shuf').classList.toggle('on',shuffle);say(shuffle?'Isku walaaq: shaqeynaya':'Isku walaaq: la joojiyay');};
+$('rep').onclick=()=>{repeat=(repeat+1)%3;$('rep').classList.toggle('on',repeat>0);
+  $('rep').textContent=repeat===2?'🔂':'🔁'; say(['Soo celin: maya','Soo celin: dhammaan','Soo celin: hal hees'][repeat]);};
+audio.onplay=()=>setPlay(true); audio.onpause=()=>setPlay(false);
+audio.onended=()=>{ if(repeat===2){audio.currentTime=0;audio.play();}
+  else if(repeat===0&&!shuffle&&cur===songs.length-1){setPlay(false);}
+  else next(); };
+audio.onerror=()=>{ if(cur>=0) say('Fayl-kan ma shaqeynayo.'); };
+
+/* ---------- Progress & codka ---------- */
+const fmt=t=>{if(!isFinite(t))return'0:00';const m=Math.floor(t/60),s=Math.floor(t%60);return m+':'+String(s).padStart(2,'0')};
+let seeking=false;
+audio.ontimeupdate=()=>{ if(!seeking&&isFinite(audio.duration)) $('seek').value=audio.currentTime/audio.duration*1000;
+  $('cur').textContent=fmt(audio.currentTime); };
+audio.onloadedmetadata=()=>{ $('dur').textContent=fmt(audio.duration); };
+$('seek').oninput=()=>{seeking=true; if(isFinite(audio.duration)) $('cur').textContent=fmt($('seek').value/1000*audio.duration);};
+$('seek').onchange=()=>{ if(isFinite(audio.duration)) audio.currentTime=$('seek').value/1000*audio.duration; seeking=false; };
+$('vol').oninput=e=>audio.volume=e.target.value/100; audio.volume=.8;
+
+/* ---------- Liiska ---------- */
+$('q').oninput=e=>{filter=e.target.value.toLowerCase();render();};
+function btn(cls,txt,label,fn){const b=document.createElement('button');b.className='sm '+cls;b.textContent=txt;b.setAttribute('aria-label',label);b.onclick=e=>{e.stopPropagation();fn()};return b;}
+function render(){
+  const ul=$('list'); ul.textContent=''; $('count').textContent=songs.length?songs.length+' hees':'';
+  if(!songs.length){ const d=document.createElement('li'); d.className='empty'; d.style.display='block'; d.style.border='0'; d.style.background='none';
+    d.textContent='Wali hees ma jirto. Riix “Ku dar heeso” si aad u doorato faylal MP3 ah.'; ul.appendChild(d); return; }
+  songs.forEach((s,i)=>{
+    if(filter&&!s.name.toLowerCase().includes(filter)) return;
+    const li=document.createElement('li'); if(i===cur) li.className='active';
+    if(editId===s.id){
+      const inp=document.createElement('input'); inp.value=s.name; inp.setAttribute('aria-label','Magaca cusub');
+      inp.onkeydown=e=>{if(e.key==='Enter')rename(s,inp.value); if(e.key==='Escape'){editId=null;render();}};
+      li.append(inp, btn('','✓','Kaydi',()=>rename(s,inp.value)), btn('','✕','Jooji',()=>{editId=null;render();}));
+      ul.appendChild(li); setTimeout(()=>inp.focus(),0); return;
+    }
+    const n=document.createElement('button'); n.className='name'; n.textContent=s.name; n.onclick=()=>setSong(i);
+    li.appendChild(n);
+    if(delId===s.id){ li.append(btn('del','Tirtir?','Xaqiiji tirtirka',()=>del(s)), btn('','✕','Jooji',()=>{delId=null;render();})); }
+    else li.append(btn('','✎','Magac bedel',()=>{editId=s.id;delId=null;render();}), btn('del','🗑','Tirtir',()=>{delId=s.id;editId=null;render();}));
+    ul.appendChild(li);
+  });
+}
+let mt; function say(t){ $('msg').textContent=t; clearTimeout(mt); mt=setTimeout(()=>$('msg').textContent='',3500); }
+
+/* ---------- Xakamaynta shaashadda xiran (lock screen) ---------- */
+function meta(){ if(!('mediaSession' in navigator)) return;
+  navigator.mediaSession.metadata=new MediaMetadata({title:songs[cur]?.name||'',artist:'Heesahayga'}); }
+if('mediaSession' in navigator){
+  const h=(a,f)=>{try{navigator.mediaSession.setActionHandler(a,f)}catch(e){}};
+  h('play',()=>audio.play()); h('pause',()=>audio.pause()); h('nexttrack',next); h('previoustrack',prev);
+}
+/* ---------- Password & magac isticmaale ---------- */
+let started=false, mode='login', fails=0, lockUntil=0;
+const getAuth=()=>{try{return JSON.parse(localStorage.getItem('hh_auth'))}catch(e){return null}};
+const putAuth=o=>{try{localStorage.setItem('hh_auth',JSON.stringify(o));return true}catch(e){return false}};
+const hex=u8=>[...u8].map(x=>x.toString(16).padStart(2,'0')).join('');
+function newSalt(){const a=new Uint8Array(12);
+  if(window.crypto&&crypto.getRandomValues)crypto.getRandomValues(a);else for(let i=0;i<12;i++)a[i]=Math.random()*256;return hex(a);}
+async function hashPw(pw,salt){
+  const enc=new TextEncoder();
+  if(window.crypto&&crypto.subtle){
+    const k=await crypto.subtle.importKey('raw',enc.encode(pw),'PBKDF2',false,['deriveBits']);
+    const b=await crypto.subtle.deriveBits({name:'PBKDF2',salt:enc.encode(salt),iterations:150000,hash:'SHA-256'},k,256);
+    return hex(new Uint8Array(b));
+  }
+  let h1=0xdeadbeef,h2=0x41c6ce57; for(const ch of salt+pw){const c=ch.charCodeAt(0);
+    h1=Math.imul(h1^c,2654435761);h2=Math.imul(h2^c,1597334677);}
+  h1=Math.imul(h1^(h1>>>16),2246822507)^Math.imul(h2^(h2>>>13),3266489909);
+  h2=Math.imul(h2^(h2>>>16),2246822507)^Math.imul(h1^(h1>>>13),3266489909);
+  return 'f'+(4294967296*(2097151&h2)+(h1>>>0)).toString(16);
+}
+const err=t=>$('le').textContent=t||'';
+function showLock(m){
+  mode=m; err(''); ['lc','lu','lp','lp2'].forEach(i=>$(i).value='');
+  const a=getAuth(), setup=m==='setup', change=m==='change';
+  $('lt').textContent=setup?'Samee akoon':change?'Beddel akoonka':'Soo gal';
+  $('ld').textContent=setup?'Dooro magac iyo password. Waxaa loo isticmaalayaa in lagu xiro app-ka.':
+    change?'Geli password-kaaga hadda, kadibna kan cusub.':'Geli magacaaga iyo password-kaaga.';
+  $('lcw').hidden=!change; $('lp2w').hidden=!(setup||change); $('lcancel').hidden=!change;
+  $('lpl').textContent=(setup||change)?'Password cusub':'Password';
+  $('lp').autocomplete=(setup||change)?'new-password':'current-password';
+  $('lgo').textContent=setup?'Samee akoon':change?'Kaydi isbeddelka':'Soo gal';
+  if(change&&a)$('lu').value=a.user;
+  $('lock').hidden=false; setTimeout(()=>$(change?'lc':'lu').focus(),0);
+}
+function unlock(){ $('lock').hidden=true; if(!started){started=true;load();} }
+function lockApp(){ audio.pause(); showLock('login'); }
+async function submit(){
+  const user=$('lu').value.trim(), pw=$('lp').value, a=getAuth();
+  err('');
+  if(mode==='login'){
+    if(Date.now()<lockUntil) return err('Isku day mar kale '+Math.ceil((lockUntil-Date.now())/1000)+' ilbiriqsi kadib.');
+    if(!a) return showLock('setup');
+    const ok=user.toLowerCase()===a.user.toLowerCase() && await hashPw(pw,a.salt)===a.hash;
+    if(ok){fails=0;return unlock();}
+    if(++fails>=5){fails=0;lockUntil=Date.now()+30000;return err('Isku daymo badan. Sug 30 ilbiriqsi.');}
+    return err('Magaca ama password-ka waa khalad.');
+  }
+  if(mode==='change'){
+    if(!a||await hashPw($('lc').value,a.salt)!==a.hash) return err('Password-ka hadda waa khalad.');
+  }
+  if(user.length<3) return err('Magacu waa inuu ahaadaa ugu yaraan 3 xaraf.');
+  if(pw.length<6) return err('Password-ku waa inuu ahaadaa ugu yaraan 6 xaraf.');
+  if(pw!==$('lp2').value) return err('Labada password isma waafaqaan.');
+  const salt=newSalt(), rec={user,salt,hash:await hashPw(pw,salt)};
+  if(!putAuth(rec)) return err('Akoonka lama kaydin karo taleefankan.');
+  unlock(); say(mode==='setup'?'Akoonka waa la sameeyay':'Akoonka waa la beddelay');
+}
+$('lgo').onclick=submit;
+$('lcancel').onclick=()=>{$('lock').hidden=true;};
+['lc','lu','lp','lp2'].forEach(i=>$(i).addEventListener('keydown',e=>{if(e.key==='Enter')submit();}));
+$('lck').onclick=lockApp;
+$('chg').onclick=()=>showLock('change');
+showLock(getAuth()?'login':'setup');
+if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));}
+</script>
+</body>
+</html>
