@@ -1,0 +1,202 @@
+import React, { useCallback, useContext, useEffect, useState } from 'react';
+import { Alert, StyleSheet, Text, View } from 'react-native';
+import { Bubble, GiftedChat, InputToolbar, Send } from 'react-native-gifted-chat';
+import {
+  arrayUnion,
+  collection,
+  doc,
+  onSnapshot,
+  orderBy,
+  query,
+  serverTimestamp,
+  writeBatch,
+} from 'firebase/firestore';
+
+import { db } from '../../firebase';
+import { AuthContext } from '../context/AuthContext';
+
+export default function ChatScreen({ route }) {
+  const { otherUser, chatId } = route.params;
+  const { user } = useContext(AuthContext);
+
+  const [messages, setMessages] = useState([]);
+
+  useEffect(() => {
+    if (!user?.uid || !chatId) {
+      setMessages([]);
+      return undefined;
+    }
+
+    const messagesQuery = query(
+      collection(db, 'chats', chatId, 'messages'),
+      orderBy('createdAt', 'desc')
+    );
+
+    const unsubscribe = onSnapshot(
+      messagesQuery,
+      (snapshot) => {
+        const chatMessages = snapshot.docs.map((messageDoc) => {
+          const data = messageDoc.data();
+
+          return {
+            _id: messageDoc.id,
+            text: data.text ?? '',
+            createdAt: data.createdAt?.toDate() ?? new Date(),
+            user: {
+              _id: data.senderId,
+              name: data.senderName ?? 'Isticmaale',
+            },
+          };
+        });
+
+        setMessages(chatMessages);
+      },
+      (error) => {
+        Alert.alert('Khalad', `Farriimaha lama soo dejin karin: ${error.message}`);
+      }
+    );
+
+    return unsubscribe;
+  }, [chatId, user?.uid]);
+
+  const onSend = useCallback(
+    async (newMessages = []) => {
+      if (!user?.uid || !otherUser?.id || !chatId) {
+        Alert.alert('Khalad', 'Xogta wada-sheekaysigu ma dhammaystirna.');
+        return;
+      }
+
+      const text = newMessages[0]?.text?.trim();
+      if (!text) return;
+
+      const senderName = user.displayName || user.email || 'Isticmaale';
+      const chatRef = doc(db, 'chats', chatId);
+      const messageRef = doc(collection(db, 'chats', chatId, 'messages'));
+      const batch = writeBatch(db);
+
+      batch.set(messageRef, {
+        text,
+        senderId: user.uid,
+        senderName,
+        createdAt: serverTimestamp(),
+      });
+
+      batch.set(
+        chatRef,
+        {
+          participants: arrayUnion(user.uid, otherUser.id),
+          lastMessage: text,
+          lastMessageSenderId: user.uid,
+          updatedAt: serverTimestamp(),
+        },
+        { merge: true }
+      );
+
+      try {
+        await batch.commit();
+      } catch (error) {
+        Alert.alert('Farriinta lama dirin', error.message);
+      }
+    },
+    [chatId, otherUser?.id, user]
+  );
+
+  return (
+    <View style={styles.container}>
+      <View style={styles.header}>
+        <Text style={styles.headerTitle}>
+          {otherUser?.name || 'Wada-sheekaysi'}
+        </Text>
+      </View>
+
+      <GiftedChat
+        messages={messages}
+        onSend={onSend}
+        user={{
+          _id: user?.uid ?? '',
+          name: user?.displayName || user?.email || 'Isticmaale',
+        }}
+        placeholder="Qor farriin..."
+        alwaysShowSend
+        renderBubble={(props) => (
+          <Bubble
+            {...props}
+            wrapperStyle={{
+              right: styles.rightBubble,
+              left: styles.leftBubble,
+            }}
+            textStyle={{
+              right: styles.rightBubbleText,
+              left: styles.leftBubbleText,
+            }}
+          />
+        )}
+        renderInputToolbar={(props) => (
+          <InputToolbar
+            {...props}
+            containerStyle={styles.inputToolbar}
+            primaryStyle={styles.inputToolbarPrimary}
+          />
+        )}
+        renderSend={(props) => (
+          <Send {...props} containerStyle={styles.sendContainer}>
+            <Text style={styles.sendText}>Dir</Text>
+          </Send>
+        )}
+        textInputStyle={styles.textInput}
+      />
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+    backgroundColor: '#0e1621',
+  },
+  header: {
+    paddingTop: 50,
+    paddingBottom: 14,
+    paddingHorizontal: 16,
+    backgroundColor: '#17212b',
+  },
+  headerTitle: {
+    color: '#fff',
+    fontSize: 18,
+    fontWeight: '600',
+  },
+  rightBubble: {
+    backgroundColor: '#2AABEE',
+  },
+  leftBubble: {
+    backgroundColor: '#182533',
+  },
+  rightBubbleText: {
+    color: '#fff',
+  },
+  leftBubbleText: {
+    color: '#fff',
+  },
+  inputToolbar: {
+    backgroundColor: '#17212b',
+    borderTopColor: '#1c2a3a',
+  },
+  inputToolbarPrimary: {
+    alignItems: 'center',
+  },
+  sendContainer: {
+    justifyContent: 'center',
+    paddingHorizontal: 12,
+  },
+  sendText: {
+    color: '#2AABEE',
+    fontSize: 16,
+    fontWeight: '600',
+  },
+  textInput: {
+    color: '#fff',
+    backgroundColor: '#0e1621',
+    borderRadius: 20,
+    paddingHorizontal: 14,
+  },
+});
